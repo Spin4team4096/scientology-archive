@@ -585,7 +585,6 @@
             let filterClick = e => {
                 e.stopPropagation()
                 if (node.isLeaf || !hasChildren) {
-                    document.getElementById('searchInput').value = ''
                     currentFolderFilter = fullPath
                 } else {
                     currentFolderFilter = fullPath
@@ -654,6 +653,44 @@
         return sorted
     }
 
+    function getSearchableText(run) {
+        let povLabels = run.povs.map(pov => pov.label).join(' ')
+        let text = `${run.name} ${run.folderPath} ${run.type} ${povLabels} crew ${run.crewCount} timestamp ${run.timestamp}`
+        // Normalize: lowercase, remove punctuation, collapse spaces
+        return text.toLowerCase().replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()
+    }
+
+    function levenshteinDistance(a, b) {
+        let matrix = []
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i]
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j
+        for (let i = 1; i <= b.length; i++) {
+            for (let j = 1; j <= a.length; j++) {
+                let cost = a[j-1] == b[i-1] ? 0 : 1
+                matrix[i][j] = Math.min(
+                    matrix[i-1][j] + 1,
+                    matrix[i][j-1] + 1,
+                    matrix[i-1][j-1] + cost
+                )
+            }
+        }
+        return matrix[b.length][a.length]
+    }
+
+    function fuzzyWordMatch(queryWords, searchableWords, maxDist = 2) {
+        for (let qw of queryWords) {
+            let matched = false
+            for (let sw of searchableWords) {
+                if (Math.abs(qw.length - sw.length) <= maxDist && levenshteinDistance(qw, sw) <= maxDist) {
+                    matched = true
+                    break
+                }
+            }
+            if (!matched) return false
+        }
+        return true
+    }
+
     function applyFilters() {
         let filtered = runsData.filter(run => {
             if (currentFolderFilter) {
@@ -686,11 +723,33 @@
             }
 
             if (currentSearchTerm) {
-                let term = currentSearchTerm.toLowerCase()
-                let inName = run.name.toLowerCase().includes(term)
-                let inFolder = run.folderPath.toLowerCase().includes(term)
-                let inMeta = `crew ${run.crewCount} timestamp ${run.timestamp}`.toLowerCase().includes(term)
-                if (!(inName || inFolder || inMeta)) return false
+                let queryNorm = currentSearchTerm.toLowerCase().replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()
+                let queryWords = queryNorm.split(/\s+/)
+                
+                // Separate numbers (exact crew filter) from alphabetic words (fuzzy match)
+                let numericWords = []
+                let alphaWords = []
+                for (let w of queryWords) {
+                    let numMatch = w.match(/^(\d+)$|^~(\d+)$/)
+                    if (numMatch) {
+                        numericWords.push(parseInt(numMatch[1] || numMatch[2], 10))
+                    } else {
+                        alphaWords.push(w)
+                    }
+                }
+                
+                // Exact crew count match if any numbers found
+                if (numericWords.length > 0) {
+                    let matchesNumber = numericWords.some(num => run.crewCount == num)
+                    if (!matchesNumber) return false
+                }
+                
+                // Fuzzy match remaining alphabetic words
+                if (alphaWords.length > 0) {
+                    let searchable = getSearchableText(run)
+                    let searchableWords = searchable.split(/\s+/)
+                    if (!fuzzyWordMatch(alphaWords, searchableWords, 2)) return false
+                }
             }
 
             return true
