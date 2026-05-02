@@ -474,6 +474,11 @@
                         <option value="info">ℹ️ Info</option>
                     </select>
                 </div>
+                <div class="filter-section">
+                    <label>
+                        <input type="checkbox" id="exactMatchCheckbox" class="filter-checkbox"> Find exact match
+                    </label>
+                </div>
             </div>
             <select id="sortSelect" class="sort-select">
                 <option value="newest">🕒 Newest → Oldest</option>
@@ -632,6 +637,7 @@
     let enableCrewFilter = false
     let enableDateFilter = false
     let enableTypeFilter = false
+    let exactMatch = false
 
     function sortRuns(runs, sortBy) {
         let sorted = [...runs]
@@ -726,29 +732,33 @@
                 let queryNorm = currentSearchTerm.toLowerCase().replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim()
                 let queryWords = queryNorm.split(/\s+/)
                 
-                // Separate numbers (exact crew filter) from alphabetic words (fuzzy match)
-                let numericWords = []
-                let alphaWords = []
-                for (let w of queryWords) {
-                    let numMatch = w.match(/^(\d+)$|^~(\d+)$/)
-                    if (numMatch) {
-                        numericWords.push(parseInt(numMatch[1] || numMatch[2], 10))
-                    } else {
-                        alphaWords.push(w)
-                    }
-                }
-                
-                // Exact crew count match if any numbers found
-                if (numericWords.length > 0) {
-                    let matchesNumber = numericWords.some(num => run.crewCount == num)
-                    if (!matchesNumber) return false
-                }
-                
-                // Fuzzy match remaining alphabetic words
-                if (alphaWords.length > 0) {
+                if (exactMatch) {
+                    // Exact substring match (no fuzzy, no numeric special handling)
                     let searchable = getSearchableText(run)
-                    let searchableWords = searchable.split(/\s+/)
-                    if (!fuzzyWordMatch(alphaWords, searchableWords, 2)) return false
+                    if (!searchable.includes(queryNorm)) return false
+                } else {
+                    // Fuzzy + numeric matching
+                    let numericWords = []
+                    let alphaWords = []
+                    for (let w of queryWords) {
+                        let numMatch = w.match(/^(\d+)$|^~(\d+)$/)
+                        if (numMatch) {
+                            numericWords.push(parseInt(numMatch[1] || numMatch[2], 10))
+                        } else {
+                            alphaWords.push(w)
+                        }
+                    }
+                    
+                    if (numericWords.length > 0) {
+                        let matchesNumber = numericWords.some(num => run.crewCount == num)
+                        if (!matchesNumber) return false
+                    }
+                    
+                    if (alphaWords.length > 0) {
+                        let searchable = getSearchableText(run)
+                        let searchableWords = searchable.split(/\s+/)
+                        if (!fuzzyWordMatch(alphaWords, searchableWords, 2)) return false
+                    }
                 }
             }
 
@@ -820,6 +830,7 @@
             enableCrewFilter = enableCrewCheckbox.checked
             enableDateFilter = enableDateCheckbox.checked
             enableTypeFilter = enableTypeCheckbox.checked
+            exactMatch = document.getElementById('exactMatchCheckbox').checked
             applyFilters()
         }
 
@@ -831,6 +842,7 @@
         dateEnd.addEventListener('change', refreshFilters)
         enableTypeCheckbox.addEventListener('change', refreshFilters)
         typeSelect.addEventListener('change', refreshFilters)
+        document.getElementById('exactMatchCheckbox').addEventListener('change', refreshFilters)
 
         document.getElementById('searchInput').addEventListener('input', e => {
             currentSearchTerm = e.target.value
@@ -856,11 +868,13 @@
                 document.getElementById('enableTypeFilter').checked = false
                 document.getElementById('typeSelect').value = 'run'
                 document.getElementById('sortSelect').value = 'newest'
+                document.getElementById('exactMatchCheckbox').checked = false
                 currentFolderFilter = null
                 currentSearchTerm = ''
                 enableCrewFilter = false
                 enableDateFilter = false
                 enableTypeFilter = false
+                exactMatch = false
                 document.querySelectorAll('.tree-node-header').forEach(h => h.style.background = '')
                 applyFilters()
             })
