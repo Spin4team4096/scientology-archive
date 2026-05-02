@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientology Speedrun Archive</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
+        }
+
+        /* Layout */
+        .app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar (tree/folder) */
+        .sidebar {
+            width: 320px;
+            background: #111;
+            border-right: 1px solid #2a2a2a;
+            padding: 1.5rem;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #ccc;
+            letter-spacing: -0.3px;
+        }
+
+        .folder-tree {
+            margin-top: 0.5rem;
+        }
+
+        .tree-node {
+            margin: 0.3rem 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tree-node-header {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0;
+            border-radius: 6px;
+            transition: background 0.1s;
+        }
+
+        .tree-node-header:hover {
+            background: #1e1e1e;
+        }
+
+        .tree-arrow {
+            font-size: 0.8rem;
+            width: 1.2rem;
+            display: inline-block;
+            color: #888;
+        }
+
+        .tree-label {
+            font-size: 0.9rem;
+        }
+
+        .tree-children {
+            margin-left: 1.5rem;
+            display: none;
+        }
+
+        .tree-children.open {
+            display: block;
+        }
+
+        .filter-badge {
+            background: #1e2a3a;
+            color: #7ab3c8;
+            font-size: 0.7rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 12px;
+            margin-left: 0.5rem;
+        }
+
+        /* Main content */
+        .main {
+            flex: 1;
+            padding: 1.5rem 2rem;
+        }
+
+        /* Search & Filter Bar */
+        .search-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            background: #111;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .search-box {
+            flex: 2;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 0.5rem;
+            border-radius: 6px;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .crew-filter {
+            display: flex;
+            gap: 0.3rem;
+        }
+
+        .crew-btn {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: #ccc;
+            transition: all 0.1s;
+        }
+
+        .crew-btn.active {
+            background: #2c5a6e;
+            border-color: #4a9bba;
+            color: white;
+        }
+
+        .crew-range {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            background: #1a1a1a;
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+        }
+        .crew-num {
+            width: 60px;
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: white;
+            padding: 0.3rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        /* Results count */
+        .results-info {
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #aaa;
+            border-bottom: 1px solid #222;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Card Grid */
+        .runs-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .run-card {
+            background: #121212;
+            border: 1px solid #262626;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            transition: all 0.1s;
+        }
+
+        .run-card:hover {
+            background: #181818;
+            border-color: #3a6e8a;
+        }
+
+        .run-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            color: #e6e6e6;
+        }
+
+        .run-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 0.5rem 0;
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        .meta-tag {
+            background: #1e1e2a;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+        }
+
+        .pov-list {
+            margin-top: 0.6rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .pov-link {
+            background: #1e1e1e;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #78c0e0;
+            text-decoration: none;
+            transition: 0.1s;
+        }
+
+        .pov-link:hover {
+            background: #2a4c6e;
+            color: white;
+        }
+
+        .folder-breadcrumb {
+            font-size: 0.7rem;
+            color: #6b7280;
+            margin-bottom: 0.3rem;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        @media (max-width: 800px) {
+            .app {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid #2a2a2a;
+            }
+            .main {
+                padding: 1rem;
+            }
+        }
+
+        .filter-toggle-btn {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .filter-toggle-btn:hover {
+            background: #2a2a2a;
+        }
+        .filter-panel {
+            width: 100%;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #0f0f0f;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+        .filter-panel.hidden {
+            display: none;
+        }
+        .filter-section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+        }
+        .filter-section label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .filter-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .date-range {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            background: #1a1a1a;
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+        }
+        .date-picker {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: white;
+            padding: 0.3rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        .type-select {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        .sort-select {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .sort-select:hover {
+            background: #1a1a1a;
+        }
+        .sidebar-footer {
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #2a2a2a;
+            font-size: 0.7rem;
+            color: #969696;
+        }
+        .footer-section {
+            margin-bottom: 1.2rem;
+        }
+        .footer-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #c0c0c0;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.3px;
+        }
+        .footer-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .footer-list li {
+            margin-bottom: 0.4rem;
+            line-height: 1.4;
+            position: relative;
+            padding-left: 1rem;
+        }
+        .footer-list li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #78c0e0;
+        }
+        .footer-note {
+            margin-top: 0.6rem;
+            padding-top: 0.4rem;
+            border-top: 1px solid #2a2a2a;
+            font-style: italic;
+            color: #7a7a7a;
+        }
+        code {
+            background: #1a1a1a;
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- Sidebar with folder tree -->
+    <div class="sidebar">
+        <h2>📁 ARCHIVE NAVIGATION</h2>
+        <div class="folder-tree" id="folderTree"></div>
+        <div class="sidebar-footer">
+            <div class="footer-section">
+                <div class="footer-title">⚠️ DISCLAIMERS</div>
+                <ul class="footer-list">
+                    <li>All dates are super estimated, mainly based on post time.</li>
+                    <li>Some crew counts are also estimated, marked with <code>~</code> symbol.</li>
+                    <li>Currently this is just a list of links, the videos aren't actually archived yet. (I may archive later idk)</li>
+                    <li>I update this when i have free time</li>
+                </ul>
+            </div>
+            
+            <div class="footer-section">
+                <div class="footer-title">🛠️ HOW THIS WAS MADE</div>
+                <ul class="footer-list">
+                    <li>The UI was vibe coded to save time, as I have more important things to actually code.</li>
+                    <li>However, the ACTUAL DATA WAS NOT VIBE CODED, i did that part myself and tried to be as true as possible</li>
+                    <li>If you care, go make your own website, and ping me so I can see ;)</li>
+                </ul>
+                <p class="footer-note">I made it because i couln't find another good resource online for watching speedruns and stuff. <br>Enjoy bingeing lol</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main content -->
+    <div class="main">
+        <div class="search-bar">
+            <input type="text" class="search-box" id="searchInput" placeholder="🔍 Search runs, tags, or metadata...">
+            <button id="filterToggleBtn" class="filter-toggle-btn">⚙️ Filters</button>
+            <div id="filterPanel" class="filter-panel hidden">
+                <div class="filter-section">
+                    <label>
+                        <input type="checkbox" id="enableCrewFilter" class="filter-checkbox"> Enable crew size filter
+                    </label>
+                    <div class="crew-range">
+                        <input type="number" id="crewMin" placeholder="Min" value="1" step="1" class="crew-num">
+                        <span>–</span>
+                        <input type="number" id="crewMax" placeholder="Max" value="20" step="1" class="crew-num">
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <label>
+                        <input type="checkbox" id="enableDateFilter" class="filter-checkbox"> Enable date range filter
+                    </label>
+                    <div class="date-range">
+                        <input type="date" id="dateStart" class="date-picker">
+                        <span>to</span>
+                        <input type="date" id="dateEnd" class="date-picker">
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <label>
+                        <input type="checkbox" id="enableTypeFilter" class="filter-checkbox"> Filter by type
+                    </label>
+                    <select id="typeSelect" class="type-select">
+                        <option value="run">🏃 Run</option>
+                        <option value="map">🗺️ Map</option>
+                        <option value="misc">📦 Misc</option>
+                        <option value="info">ℹ️ Info</option>
+                    </select>
+                </div>
+            </div>
+            <select id="sortSelect" class="sort-select">
+                <option value="newest">🕒 Newest → Oldest</option>
+                <option value="oldest">🕒 Oldest → Newest</option>
+                <option value="az">🔤 A → Z</option>
+                <option value="za">🔤 Z → A</option>
+                <option value="crewDesc">👥 Largest → Smallest</option>
+                <option value="crewAsc">👥 Smallest → Largest</option>
+                <option value="type">📁 Type</option>
+            </select>
+            <button id="clearFiltersBtn" class="filter-toggle-btn">🗑️ Clear</button>
+        </div>
+        <div class="results-info" id="resultsInfo"></div>
+        <div class="runs-grid" id="runsGrid"></div>
+    </div>
+</div>
+
+<script>
+    // in case you are wondering, YES, this was vibe coded to save time. i have my own *actual* games to worry about, and this is a random side project lol
+    // i made it because i couln't find another good resource online for watching speedruns and stuff.
+    // IF YOU WANT TO CODE YOUR OWN WEBSITE WITHOUT AI, FEEL FREE TO DO THAT + PING ME @Spin4team4096 on discord/anywhere, or idk just PR, i'd love to see it :D
+
+    let runsData = [
+        {id: 1, name: "First Run", folderPath: "archive/mainbuilding/speedruns", timestamp: "2026-04-07T00:54:00Z", crewCount: 2, crewApprox: false, type: "run", povs: [
+            {label: "POV 1", url: "https://x.com/maddysperl/status/2041303614828752963"},
+            {label: "POV 2", url: "https://x.com/nickdiazofnauts/status/2047717931115544830"},
+        ]},
+        {id: 2, name: "Deep Run", folderPath: "archive/mainbuilding/speedruns", timestamp: "2026-04-21T05:55:00Z", crewCount: 7, crewApprox: false, type: "run", povs: [
+            {label: "POV", url: "https://x.com/depression2019/status/2046452706940985655"},
+        ]},
+        {id: 3, name: "Second Floor Run", folderPath: "archive/otherbuildings/speedruns", timestamp: "2026-04-29T07:27:00Z", crewCount: 1, crewApprox: false, type: "run", povs: [
+            {label: "POV", url: "https://x.com/JoeyCheerio/status/2049374928525197674?s=46"},
+        ]},
+        {id: 4, name: "Julia Hills Solo", folderPath: "archive/otherbuildings/speedruns", timestamp: "2026-04-28T03:25:00Z", crewCount: 1, crewApprox: false, type: "run", povs: [
+            {label: "Part 1", url: "https://x.com/AureusArena/status/2048951620730524033"},
+            {label: "Part 2", url: "https://www.tiktok.com/@ur_fav_addo/video/7634578936554409236"},
+        ]},
+        {id: 5, name: "Yanking Door Open (Jesus Run Part 2)", folderPath: "archive/mainbuilding/speedruns", timestamp: "2026-04-27T13:41:00Z", crewCount: 10, crewApprox: true, type: "run", povs: [
+            {label: "POV 1", url: "https://x.com/SomaKazima2/status/2048800847442620864"},
+            {label: "POV 2", url: "https://x.com/YourAnonCentral/status/2048744270438506603"},
+        ]},
+        {id: 6, name: "Maniac 16 year old", folderPath: "archive/mainbuilding/speedruns", timestamp: "2026-04-14T06:54:00Z", crewCount: 1, crewApprox: false, type: "run", povs: [
+            {label: "POV", url: "https://x.com/MarioNawfal/status/2043930926212698251"},
+        ]},
+        {id: 7, name: "Door handle nerf (not a run)", folderPath: "archive/mainbuilding/map", timestamp: "2026-04-27T16:35:00Z", crewCount: 0, crewApprox: false, type: "info", povs: [
+            {label: "Video", url: "https://x.com/JessPalmadessa/status/2048788065578324089"},
+        ]},
+        {id: 8, name: "Current Known Map", folderPath: "archive/mainbuilding/map", timestamp: "2026-05-02T14:06:00Z", crewCount: 0, crewApprox: false, type: "map", povs: [
+            {label: "Floor 1", url: "https://files.catbox.moe/kac3tl.webp"},
+            {label: "Floor 2", url: "https://files.catbox.moe/m40lhb.webp"},
+            {label: "Creator Channel", url: "https://www.tiktok.com/@strawberryfox_studio/video/7634399064615947541"},
+        ]},
+        {id: 9, name: "Jesus Run (Part 1)", folderPath: "archive/otherbuildings/speedruns", timestamp: "2026-04-26T05:16:00Z", crewCount: 20, crewApprox: true, type: "run", povs: [
+            {label: "POV 1", url: "https://x.com/FilmThePoliceLA/status/2048254757614289369"},
+            {label: "POV 2", url: "https://x.com/Ogci27/status/2048483578757935582"},
+        ]},
+        {id: 10, name: "Failed Run", folderPath: "archive/otherbuildings/speedruns", timestamp: "2026-04-30T15:39:00Z", crewCount: 2, crewApprox: true, type: "run", povs: [
+            {label: "POV", url: "https://x.com/Pickuptruckdude/status/2049861136485425400"},
+        ]},
+        {id: 11, name: "Random man making music on a wall", folderPath: "archive/misc", timestamp: "2026-04-27T14:31:00Z", crewCount: 0, crewApprox: false, type: "misc", povs: [
+            {label: "Video", url: "https://x.com/YourAnonCentral/status/2048756961055998101"},
+        ]},
+        {id: 12, name: "Dwarves Raid", folderPath: "archive/otherbuildings/speedruns", timestamp: "2026-05-02T04:06:00Z", crewCount: 0, crewApprox: false, type: "run", povs: [
+            {label: "Edit - not a pov run :(", url: "https://x.com/FilmThePoliceLA/status/2050411543574269995?s=46"},
+            {label: "link2 idk", url: "https://www.tiktok.com/@3rdeyezay/video/7635191195446037791"},
+        ]},
+    ]
+
+    function buildFolderTree() {
+        let tree = {}
+        runsData.forEach(run => {
+            let parts = run.folderPath.split('/')
+            let current = tree
+            parts.forEach((part, idx) => {
+                if (!current[part]) {
+                    current[part] = {children: {}, isLeaf: idx == parts.length-1, fullPath: parts.slice(0, idx+1).join('/')}
+                }
+                current = current[part].children
+            })
+        })
+        return tree
+    }
+
+    function renderTree(tree, parentElement, currentPath = '') {
+        let sortedKeys = Object.keys(tree).sort()
+        for (let key of sortedKeys) {
+            let node = tree[key]
+            let fullPath = currentPath ? `${currentPath}/${key}` : key
+            let div = document.createElement('div')
+            div.className = 'tree-node'
+
+            let header = document.createElement('div')
+            header.className = 'tree-node-header'
+
+            let arrowSpan = document.createElement('span')
+            arrowSpan.className = 'tree-arrow'
+
+            let hasChildren = Object.keys(node.children).length > 0
+            arrowSpan.textContent = hasChildren ? '📂' : '📄'
+
+            let labelSpan = document.createElement('span')
+            labelSpan.className = 'tree-label'
+            labelSpan.textContent = key
+
+            header.appendChild(arrowSpan)
+            header.appendChild(labelSpan)
+
+            header.style.cursor = 'pointer'
+            let filterClick = e => {
+                e.stopPropagation()
+                if (node.isLeaf || !hasChildren) {
+                    document.getElementById('searchInput').value = ''
+                    currentFolderFilter = fullPath
+                } else {
+                    currentFolderFilter = fullPath
+                }
+                applyFilters()
+                document.querySelectorAll('.tree-node-header').forEach(h => h.style.background = '')
+                header.style.background = '#2a2a2a'
+            }
+
+            let toggleClick = e => {
+                e.stopPropagation()
+                childrenDiv.classList.toggle('open')
+                arrowSpan.textContent = childrenDiv.classList.contains('open') ? '📂' : '📁'
+            }
+
+            header.onclick = filterClick
+
+            div.appendChild(header)
+
+            if (hasChildren) {
+                let childrenDiv = document.createElement('div')
+                childrenDiv.className = 'tree-children'
+
+                renderTree(node.children, childrenDiv, fullPath)
+                div.appendChild(childrenDiv)
+
+                arrowSpan.textContent = '📁'
+                childrenDiv.classList.add('open')
+                
+                let arrowSpanParent = header.querySelector('.tree-arrow')
+                if (arrowSpanParent) {
+                    arrowSpanParent.style.cursor = 'pointer'
+                    arrowSpanParent.onclick = toggleClick
+                }
+            } else {
+                arrowSpan.textContent = '📄'
+            }
+
+            parentElement.appendChild(div)
+        }
+    }
+
+    let currentFolderFilter = null
+    let currentSearchTerm = ''
+    let enableCrewFilter = false
+    let enableDateFilter = false
+    let enableTypeFilter = false
+
+    function sortRuns(runs, sortBy) {
+        let sorted = [...runs]
+        if (sortBy == 'newest') {
+            sorted.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        } else if (sortBy == 'oldest') {
+            sorted.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+        } else if (sortBy == 'az') {
+            sorted.sort((a, b) => a.name.localeCompare(b.name))
+        } else if (sortBy == 'za') {
+            sorted.sort((a, b) => b.name.localeCompare(a.name))
+        } else if (sortBy == 'crewDesc') {
+            sorted.sort((a, b) => b.crewCount - a.crewCount)
+        } else if (sortBy == 'crewAsc') {
+            sorted.sort((a, b) => a.crewCount - b.crewCount)
+        } else if (sortBy == 'type') {
+            sorted.sort((a, b) => a.type.localeCompare(b.type))
+        }
+        return sorted
+    }
+
+    function applyFilters() {
+        let filtered = runsData.filter(run => {
+            if (currentFolderFilter) {
+                if (!run.folderPath.startsWith(currentFolderFilter)) return false
+            }
+
+            if (enableCrewFilter) {
+                let crewMin = parseInt(document.getElementById('crewMin').value, 10)
+                let crewMax = parseInt(document.getElementById('crewMax').value, 10)
+                if (isNaN(crewMin)) crewMin = 0
+                if (isNaN(crewMax)) crewMax = 999
+                if (run.crewCount < crewMin || run.crewCount > crewMax) return false
+            }
+
+            if (enableDateFilter) {
+                let dateStart = document.getElementById('dateStart').value
+                let dateEnd = document.getElementById('dateEnd').value
+                if (dateStart && dateEnd) {
+                    let runDate = new Date(run.timestamp)
+                    let startDate = new Date(dateStart)
+                    let endDate = new Date(dateEnd)
+                    endDate.setHours(23, 59, 59, 999)
+                    if (runDate < startDate || runDate > endDate) return false
+                }
+            }
+
+            if (enableTypeFilter) {
+                let selectedType = document.getElementById('typeSelect').value
+                if (run.type != selectedType) return false
+            }
+
+            if (currentSearchTerm) {
+                let term = currentSearchTerm.toLowerCase()
+                let inName = run.name.toLowerCase().includes(term)
+                let inFolder = run.folderPath.toLowerCase().includes(term)
+                let inMeta = `crew ${run.crewCount} timestamp ${run.timestamp}`.toLowerCase().includes(term)
+                if (!(inName || inFolder || inMeta)) return false
+            }
+
+            return true
+        })
+
+        let sortBy = document.getElementById('sortSelect').value
+        let sorted = sortRuns(filtered, sortBy)
+        renderRuns(sorted)
+        document.getElementById('resultsInfo').innerText = `📺 ${filtered.length} ${filtered.length == 1 ? 'item' : 'items'} found`
+    }
+
+    function getTypeIcon(type) {
+        if (type == 'run') return '🏃'
+        if (type == 'map') return '🗺️'
+        if (type == 'misc') return '📦'
+        if (type == 'info') return 'ℹ️'
+        return '📄'
+    }
+
+    function renderRuns(runs) {
+        let container = document.getElementById('runsGrid')
+
+        if (runs.length == 0) {
+            container.innerHTML = '<div class="no-results">⛔ No runs match the filters. Try clearing search or folder.</div>'
+            return
+        }
+
+        container.innerHTML = runs.map(run => `
+            <div class="run-card">
+                <div class="folder-breadcrumb">📁 ${run.folderPath}</div>
+                <div class="run-title">${escapeHtml(run.name)}</div>
+                <div class="run-meta">
+                    <span class="meta-tag">🕒 ~${new Date(run.timestamp).toUTCString()}</span>
+                    <span class="meta-tag">${getTypeIcon(run.type)} ${run.type}</span>
+                    ${run.crewCount == 0 ? '' : `<span class="meta-tag">👥 Crew: ${run.crewApprox ? `~${run.crewCount}` : run.crewCount}</span>`}
+                </div>
+                <div class="pov-list">
+                    ${run.povs.map(pov => `<a href="${pov.url}" target="_blank" class="pov-link">▶ ${escapeHtml(pov.label)}</a>`).join('')}
+                </div>
+            </div>
+        `).join('')
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => {
+            if (m == '&') return '&amp;'
+            if (m == '<') return '&lt;'
+            if (m == '>') return '&gt;'
+            return m
+        })
+    }
+
+    function init() {
+        let treeRoot = buildFolderTree()
+        let treeContainer = document.getElementById('folderTree')
+        renderTree(treeRoot, treeContainer, '')
+
+        let crewMinInput = document.getElementById('crewMin')
+        let crewMaxInput = document.getElementById('crewMax')
+        let enableCrewCheckbox = document.getElementById('enableCrewFilter')
+        let enableDateCheckbox = document.getElementById('enableDateFilter')
+        let enableTypeCheckbox = document.getElementById('enableTypeFilter')
+        let typeSelect = document.getElementById('typeSelect')
+        let dateStart = document.getElementById('dateStart')
+        let dateEnd = document.getElementById('dateEnd')
+
+        function refreshFilters() {
+            enableCrewFilter = enableCrewCheckbox.checked
+            enableDateFilter = enableDateCheckbox.checked
+            enableTypeFilter = enableTypeCheckbox.checked
+            applyFilters()
+        }
+
+        crewMinInput.addEventListener('input', refreshFilters)
+        crewMaxInput.addEventListener('input', refreshFilters)
+        enableCrewCheckbox.addEventListener('change', refreshFilters)
+        enableDateCheckbox.addEventListener('change', refreshFilters)
+        dateStart.addEventListener('change', refreshFilters)
+        dateEnd.addEventListener('change', refreshFilters)
+        enableTypeCheckbox.addEventListener('change', refreshFilters)
+        typeSelect.addEventListener('change', refreshFilters)
+
+        document.getElementById('searchInput').addEventListener('input', e => {
+            currentSearchTerm = e.target.value
+            applyFilters()
+        })
+
+        let filterToggle = document.getElementById('filterToggleBtn')
+        let filterPanel = document.getElementById('filterPanel')
+        filterToggle.addEventListener('click', () => {
+            filterPanel.classList.toggle('hidden')
+        })
+
+        let clearBtn = document.getElementById('clearFiltersBtn')
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                document.getElementById('searchInput').value = ''
+                document.getElementById('enableCrewFilter').checked = false
+                document.getElementById('enableDateFilter').checked = false
+                document.getElementById('crewMin').value = '1'
+                document.getElementById('crewMax').value = '20'
+                document.getElementById('dateStart').value = ''
+                document.getElementById('dateEnd').value = ''
+                document.getElementById('enableTypeFilter').checked = false
+                document.getElementById('typeSelect').value = 'run'
+                document.getElementById('sortSelect').value = 'newest'
+                currentFolderFilter = null
+                currentSearchTerm = ''
+                enableCrewFilter = false
+                enableDateFilter = false
+                enableTypeFilter = false
+                document.querySelectorAll('.tree-node-header').forEach(h => h.style.background = '')
+                applyFilters()
+            })
+        }
+        let sortSelect = document.getElementById('sortSelect')
+        sortSelect.addEventListener('change', () => applyFilters())
+
+        applyFilters()
+    }
+
+    init()
+</script>
+</body>
+</html>
